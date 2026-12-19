@@ -1,0 +1,4 @@
+apiVersion: v2
+name: knative-serving
+description: Cluster-local Knative Serving for the Run:ai proof of concept
+version: 0.1.0

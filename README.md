@@ -75,3 +75,12 @@ kubectl --context runai-poc get pods -n runai
 ```
 
 If you name the file `terraform.tfvars`, Terraform loads it automatically and you can omit `-var-file`. Git ignores both filenames. Use the same variables file on subsequent plans and applies. Keep it, Terraform state, and saved plan files private. They can contain Helm credentials and local TLS private keys. [Run:ai cluster registration](https://docs.nvidia.com/run-ai/self-hosted/v3.0/documentation/installation-and-configuration/install/manual-helm/install-the-cluster)
+
+## Cluster-local inference
+
+Terraform installs Knative Serving 1.23 and its Kourier gateway. Select **Cluster-local** for a standard inference workload in Run:ai. Its endpoint is reachable inside Kubernetes at `http://<service>.<namespace>.svc.cluster.local`. [Run:ai Knative setup](https://docs.nvidia.com/run-ai/self-hosted/v3.0/documentation/installation-and-configuration/install/manual-helm/prerequisites-and-features#cluster-local-inference)
+
+```sh
+kubectl --context runai-poc -n knative-serving wait \
+  --for=condition=Ready knativeserving/knative-serving --timeout=10m
+```
