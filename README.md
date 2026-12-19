@@ -19,15 +19,15 @@ Terraform records the bootstrap and reruns it when cluster settings change. Mini
 
 ## Deploy Run:ai with Terraform
 
-The [addons module](addons/main.tf) uses the HashiCorp Helm provider to fetch and install the public Run:ai 3.0.30 charts. It targets the same Kubernetes context as the Minikube profile and omits the GPU Operator for the CPU-only proof of concept.
+The [addons module](addons/main.tf) uses the HashiCorp Helm provider to fetch and install the public Run:ai 3.0.30 charts. It targets the same Kubernetes context as the Minikube profile, installs the Prometheus Operator and its CRDs through kube-prometheus-stack, and omits the GPU Operator for the CPU-only proof of concept.
 
-Prepare an ingress controller, a DNS name that resolves to it, and the `runai-backend-tls` Kubernetes secret in the `runai-backend` namespace. For a private CA, follow NVIDIA's instructions for the CA secret and set `custom_ca = true`. [Networking setup](https://docs.nvidia.com/run-ai/self-hosted/v3.0/documentation/installation-and-configuration/system-requirements/networking-setup) · [Helm prerequisites](https://docs.nvidia.com/run-ai/self-hosted/v3.0/documentation/installation-and-configuration/install/manual-helm/preparations)
+Terraform deploys HAProxy on the Minikube node and creates the `runai-backend-tls` secret, a local CA, and Run:ai's CA bundle secrets. Set the domain to a hostname that resolves to the Minikube node IP. For the local Docker profile at `192.168.49.2`, `runai.192-168-49-2.sslip.io` resolves to that node without editing the host's DNS configuration. [Networking setup](https://docs.nvidia.com/run-ai/self-hosted/v3.0/documentation/installation-and-configuration/system-requirements/networking-setup) · [sslip.io](https://sslip.io/)
 
 Create `runai.tfvars` in the repository root. Git ignores this file. Substitute the domain and ingress class configured for this cluster and set the initial administrator password.
 
 ```hcl
 runai = {
-  domain        = "runai.example.test"
+  domain        = "runai.192-168-49-2.sslip.io"
   ingress_class = "haproxy"
   admin_email   = "admin@example.test"
 }
@@ -40,6 +40,14 @@ Install the control plane.
 ```sh
 terraform init
 terraform apply -var-file=runai.tfvars
+```
+
+To verify HTTPS with the local CA, export its public certificate and pass it to curl.
+
+```sh
+kubectl --context runai-poc -n runai-backend get secret runai-ca-cert \
+  -o 'jsonpath={.data.runai-ca\.pem}' | base64 -d > /tmp/runai-poc-ca.pem
+curl --cacert /tmp/runai-poc-ca.pem https://runai.192-168-49-2.sslip.io/
 ```
 
 In the Run:ai UI, choose **Same as the control plane**. Copy `cluster.uid`, `cluster.url`, and `controlPlane.url` from the generated command into a `cluster` block inside `runai` in `runai.tfvars`.
@@ -66,4 +74,4 @@ kubectl --context runai-poc get pods -n runai-backend
 kubectl --context runai-poc get pods -n runai
 ```
 
-If you name the file `terraform.tfvars`, Terraform loads it automatically and you can omit `-var-file`. Git ignores both filenames. Use the same variables file on subsequent plans and applies. Keep it, Terraform state, and saved plan files private. They can contain Helm credentials. [Run:ai cluster registration](https://docs.nvidia.com/run-ai/self-hosted/v3.0/documentation/installation-and-configuration/install/manual-helm/install-the-cluster)
+If you name the file `terraform.tfvars`, Terraform loads it automatically and you can omit `-var-file`. Git ignores both filenames. Use the same variables file on subsequent plans and applies. Keep it, Terraform state, and saved plan files private. They can contain Helm credentials and local TLS private keys. [Run:ai cluster registration](https://docs.nvidia.com/run-ai/self-hosted/v3.0/documentation/installation-and-configuration/install/manual-helm/install-the-cluster)

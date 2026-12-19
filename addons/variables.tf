@@ -4,7 +4,6 @@ variable "runai" {
     domain        = string
     ingress_class = string
     admin_email   = string
-    custom_ca     = optional(bool, false)
     cluster = optional(object({
       uid               = string
       url               = string
