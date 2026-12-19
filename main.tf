@@ -17,12 +17,19 @@ resource "terraform_data" "minikube" {
         --kubernetes-version "$KUBERNETES_VERSION" \
         --cpus "$CLUSTER_CPUS" --memory "$CLUSTER_MEMORY" \
         --wait-timeout 5m
-      minikube --profile "$CLUSTER_PROFILE" kubectl -- wait \
+      minikube --profile "$CLUSTER_PROFILE" kubectl -- --context "$CLUSTER_PROFILE" wait \
         --for=condition=Ready node --all --timeout=120s
     EOT
   }
 }
 
-output "cluster_profile" {
-  value = local.cluster.profile
+module "addons" {
+  source = "./addons"
+  count  = var.runai == null ? 0 : 1
+
+  runai           = var.runai
+  admin_password  = var.runai_admin_password
+  bootstrap_token = var.runai_bootstrap_token
+
+  depends_on = [terraform_data.minikube]
 }

@@ -2,5 +2,8 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+/runai.tfvars
+/terraform.tfvars
 crash.log
 crash.*.log
+.terraform.lock.hcl
