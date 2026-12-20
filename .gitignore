@@ -1,9 +1,12 @@
+# Terraform related files
 **/.terraform/
 *.tfstate
-*.tfstate.*
-*.tfplan
-/runai.tfvars
-/terraform.tfvars
+**.tfstate.*
+**.tfplan
+**runai.tfvars
+**terraform.tfvars
+**.terraform.lock.hcl
+
+# Log files
 crash.log
 crash.*.log
-.terraform.lock.hcl

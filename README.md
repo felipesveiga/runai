@@ -4,7 +4,7 @@ The target is a self-hosted NVIDIA Run:ai deployment with the control plane and 
 
 ## Start the Kubernetes cluster
 
-Use Terraform 1.4 or later, [Minikube 1.38.1](https://github.com/kubernetes/minikube/releases/tag/v1.38.1), and a running native Docker Engine accessible through the `default` Docker context. Cluster settings are in [locals.tf](locals.tf).
+Use Terraform 1.4 or later, [Minikube 1.38.1](https://github.com/kubernetes/minikube/releases/tag/v1.38.1), and a running native Docker Engine accessible through the `default` Docker context. Cluster settings are in [infra/locals.tf](infra/locals.tf). Run Terraform commands from `infra/`.
 
 ```sh
 terraform init
@@ -19,11 +19,11 @@ Terraform records the bootstrap and reruns it when cluster settings change. Mini
 
 ## Deploy Run:ai with Terraform
 
-The [addons module](addons/main.tf) uses the HashiCorp Helm provider to fetch and install the public Run:ai 3.0.30 charts. It targets the same Kubernetes context as the Minikube profile, installs the Prometheus Operator and its CRDs through kube-prometheus-stack, and omits the GPU Operator for the CPU-only proof of concept.
+The [addons module](infra/addons/main.tf) uses the HashiCorp Helm provider to fetch and install the public Run:ai 3.0.30 charts. It targets the same Kubernetes context as the Minikube profile, installs the Prometheus Operator and its CRDs through kube-prometheus-stack, and omits the GPU Operator for the CPU-only proof of concept.
 
 Terraform deploys HAProxy on the Minikube node and creates the `runai-backend-tls` secret, a local CA, and Run:ai's CA bundle secrets. Set the domain to a hostname that resolves to the Minikube node IP. For the local Docker profile at `192.168.49.2`, `runai.192-168-49-2.sslip.io` resolves to that node without editing the host's DNS configuration. [Networking setup](https://docs.nvidia.com/run-ai/self-hosted/v3.0/documentation/installation-and-configuration/system-requirements/networking-setup) · [sslip.io](https://sslip.io/)
 
-Create `runai.tfvars` in the repository root. Git ignores this file. Substitute the domain and ingress class configured for this cluster and set the initial administrator password.
+Create `runai.tfvars` in `infra/`. Git ignores this file. Substitute the domain and ingress class configured for this cluster and set the initial administrator password.
 
 ```hcl
 runai = {
