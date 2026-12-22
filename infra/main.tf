@@ -27,9 +27,11 @@ module "addons" {
   source = "./addons"
   count  = var.runai == null ? 0 : 1
 
-  runai           = var.runai
-  admin_password  = var.runai_admin_password
-  bootstrap_token = var.runai_bootstrap_token
+  runai                    = var.runai
+  admin_password           = var.runai_admin_password
+  bootstrap_token          = var.runai_bootstrap_token
+  enable_litellm           = var.enable_litellm
+  enable_inference_gateway = var.enable_inference_gateway
 
   depends_on = [terraform_data.minikube]
 }

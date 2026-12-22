@@ -26,3 +26,15 @@ variable "runai_bootstrap_token" {
   sensitive   = true
   default     = null
 }
+
+variable "enable_litellm" {
+  description = "Deploy the internal LiteLLM proxy for the two CPU Qwen inference services."
+  type        = bool
+  default     = false
+}
+
+variable "enable_inference_gateway" {
+  description = "Expose the local inference gateway through the existing HAProxy ingress."
+  type        = bool
+  default     = false
+}

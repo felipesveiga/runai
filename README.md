@@ -84,3 +84,54 @@ Terraform installs Knative Serving 1.23 and its Kourier gateway. Select **Cluste
 kubectl --context runai-poc -n knative-serving wait \
   --for=condition=Ready knativeserving/knative-serving --timeout=10m
 ```
+
+## LiteLLM for the two Qwen predictors
+
+[The LiteLLM add-on](infra/addons/litellm.tf) maps `code-model` to both KServe predictor Services. LiteLLM selects one per request and reports the selected deployment in `x-litellm-model-id`. The proxy listens on the internal Service `litellm.litellm.svc.cluster.local:4000`.
+
+Set `enable_litellm = true` in `infra/terraform.tfvars`. From the repository root, create the namespace first, then provide the runtime credential outside Terraform and apply the add-on.
+
+```sh
+terraform -chdir=infra apply -target='module.addons[0].kubernetes_namespace_v1.litellm[0]'
+{ printf 'master-key=sk-'; openssl rand -hex 32; } |
+  kubectl --context runai-poc -n litellm create secret generic litellm-auth --from-env-file=/dev/stdin
+terraform -chdir=infra apply
+```
+
+For a local administrator check, keep this running in one terminal.
+
+```sh
+kubectl --context runai-poc -n litellm port-forward svc/litellm 4000:4000
+```
+
+In another terminal, run the [Python client](examples/kserve/chat.py). It prompts for the key unless `LITELLM_API_KEY` is set.
+
+```sh
+LITELLM_API_KEY="$(kubectl --context runai-poc -n litellm get secret litellm-auth -o jsonpath='{.data.master-key}' | base64 -d)" \
+  python3 examples/kserve/chat.py --requests 12 "What is 2 + 2?"
+```
+
+## Local inference API Gateway
+
+The gateway accepts authenticated `POST /v1/chat/completions` on the existing Run:ai HTTPS hostname. It uses a separate client key, forwards requests to LiteLLM with the server-side credential, and preserves `x-litellm-model-id` in responses.
+
+After LiteLLM is deployed, set `enable_inference_gateway = true` in `infra/terraform.tfvars`. From the repo root, create the gateway credential once and apply.
+
+```sh
+{ printf 'api-key=gw-'; openssl rand -hex 32; } |
+  kubectl --context runai-poc -n litellm create secret generic inference-gateway-auth --from-env-file=/dev/stdin
+terraform -chdir=infra apply
+```
+
+Use the configured Run:ai hostname and trust its local CA. The same Python client can test both Qwen predictors through the gateway directly.
+
+```sh
+ca_cert="$(mktemp)"
+kubectl --context runai-poc -n runai get secret runai-ca-cert \
+  -o 'jsonpath={.data.runai-ca\.pem}' | base64 -d > "$ca_cert"
+LITELLM_API_KEY="$(kubectl --context runai-poc -n litellm get secret inference-gateway-auth \
+  -o 'jsonpath={.data.api-key}' | base64 -d)" \
+  python3 examples/kserve/chat.py --url https://runai.192-168-49-2.sslip.io \
+    --ca-cert "$ca_cert" --requests 12
+rm "$ca_cert"
+```

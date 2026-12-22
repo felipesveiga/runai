@@ -24,3 +24,14 @@ variable "bootstrap_token" {
   type        = string
   sensitive   = true
 }
+
+variable "enable_litellm" {
+  description = "Deploy the internal LiteLLM proxy."
+  type        = bool
+  default     = false
+}
+
+variable "enable_inference_gateway" {
+  description = "Expose the local inference gateway through the existing HAProxy ingress."
+  type        = bool
+}
